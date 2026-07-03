@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeZone Chat - Connect & Share</title>
+    <!-- Razorpay Standard Checkout SDK -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        :root {
+            --primary-bg: #121214;
+            --sidebar-bg: #1e1e24;
+            --chat-bg: #2a2a35;
+            --accent-gradient: linear-gradient(135deg, #ff007f, #7f00ff);
+            --premium-gradient: linear-gradient(135deg, #ffaa00, #ff0055);
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+            --free-badge: #00ffaa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Left Sidebar --- */
+        .sidebar {
+            width: 300px;
+            background-color: var(--sidebar-bg);
+            border-right: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        .brand h1 {
+            font-size: 24px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .brand p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .pricing-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .pricing-panel h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .price {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffaa00;
+            margin-bottom: 10px;
+        }
+
+        .premium-btn {
+            background: var(--premium-gradient);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .premium-btn:hover {
+            transform: scale(1.03);
+        }
+
+        /* --- Main Chat Window --- */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--chat-bg);
+        }
+
+        .chat-header {
+            height: 70px;
+            background-color: rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid #3a3a4a;
+        }
+
+        .user-status h2 {
+            font-size: 18px;
+        }
+
+        .user-status span {
+            color: var(--free-badge);
+            font-size: 12px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            background: #3a3a4a;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-premium-action {
+            background: var(--premium-gradient);
+            border: none;
+            position: relative;
+        }
+
+        .btn-premium-action::after {
+            content: '⭐';
+            font-size: 10px;
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 60%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            line-height: 1.4;
+        }
+
+        .message.received {
+            background-color: #3b3b4f;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.sent {
+            background: var(--accent-gradient);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-top: 8px;
+            display: block;
+        }
+
+        .time {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.5);
+            display: block;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .chat-input-bar {
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.3);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .input-box {
+            flex: 1;
+            background: #1e1e24;
+            border: 1px solid #444;
+            padding: 12px 20px;
+            border-radius: 30px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .input-box:focus {
+            border-color: #ff007f;
+        }
+
+        .file-label {
+            background: #3a3a4a;
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-label input {
+            display: none;
+        }
+
+        .send-btn {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        /* --- Premium Paywall Popup --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #1e1e24;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            border: 2px solid #ffaa00;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 10px;
+            background: var(--premium-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-content p {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .close-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand">
+            <h1>VibeZone</h1>
+            <p>Colorful Free Chat & Pics</p>
+        </div>
+
+        <div class="pricing-panel">
+            <h3>Premium Pass</h3>
+            <div class="price">₹50<span>/mo</span></div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">Unlock High-Quality Voice & Video Features</p>
+            <button class="premium-btn" onclick="openPremiumModal('Premium Upgrade')">Activate Now</button>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="user-status">
+                <h2>Global Lounge</h2>
+                <span id="statusBadge">● Free Mode Active</span>
+            </div>
+            <div class="action-buttons">
+                <button class="btn-action btn-premium-action" onclick="openPremiumModal('Voice Call')">🎤 Voice</button>
+                <button class="btn-action btn-premium-action" onclick="openPremiumModal('Video Chat')">📹 Video Chat</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatWindow">
+            <div class="message received">
+                Hey! Welcome to the colorful chat zone. You can text and share images instantly for free!
+                <span class="time">11:40 AM</span>
+            </div>
+        </div>
+
+        <div class="chat-input-bar">
+            <label class="file-label" title="Share Photo (Free)">
+                📷
+                <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+            </label>
+            <input type="text" class="input-box" id="messageInput" placeholder="Type a message here..." onkeypress="checkEnter(event)">
+            <button class="send-btn" onclick="sendMessage()">➔</button>
+        </div>
+    </div>
+
+    <div class="modal" id="premiumModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Premium Feature</h2>
+            <p>Voice playing, video chat, and active calls require a Premium subscription.</p>
+            <div class="price" style="margin-bottom: 20px;">Only ₹50 / Month</div>
+            <button class="premium-btn" onclick="startRazorpayPayment()">Pay ₹50 via Razorpay</button>
+            <br>
+            <button class="close-btn" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const chatWindow = document.getElementById('chatWindow');
+        const messageInput = document.getElementById('messageInput');
+
+        // Core App Logic (Free Chat)
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text === '') return;
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message sent';
+            msgDiv.innerHTML = `${text} <span class="time">${getCurrentTime()}</span>`;
+            chatWindow.appendChild(msgDiv);
+            messageInput.value = '';
+            autoScroll();
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = 'message sent';
+                    msgDiv.innerHTML = `Sent a photo: <img src="${e.target.result}" alt="Shared Pic"> <span class="time">${getCurrentTime()}</span>`;
+                    chatWindow.appendChild(msgDiv);
+                    autoScroll();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function checkEnter(e) { if (e.key === 'Enter') sendMessage(); }
+        function autoScroll() { chatWindow.scrollTop = chatWindow.scrollHeight; }
+        function getCurrentTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+        function openPremiumModal(featureName) {
+            document.getElementById('modalTitle').innerText = `Unlock ${featureName}`;
+            document.getElementById('premiumModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('premiumModal').style.display = 'none'; }
+
+        // --- Razorpay Integration Config ---
+        function startRazorpayPayment() {
+            const options = {
+                "key": "rzp_test_YOUR_KEY_HERE", // Replace with your actual Live or Test Key ID from Razorpay Dashboard
+                "amount": "5000", // Amount in paise (5000 paise = ₹50)
+                "currency": "INR",
+                "name": "VibeZone Premium",
+                "description": "1 Month Premium Chat Pass",
+                "image": "https://cdn-icons-png.flaticon.com/512/3344/3344155.png",
+                "handler": function (response) {
+                    // This function handles payment success
+                    alert("Payment Successful! ID: " + response.razorpay_payment_id);
+                    closeModal();
+                    
+                    // Activate features on the layout page
+                    document.getElementById('statusBadge').innerText = "● Premium Mode Active";
+                    document.getElementById('statusBadge').style.color = "#ffaa00";
+                    
+                    const systemMsg = document.createElement('div');
+                    systemMsg.className = 'message received';
+                    systemMsg.style.borderLeft = '4px solid #ffaa00';
+                    systemMsg.innerHTML = `⭐ <b>System:</b> Thank you for upgrading! Voice & video chat modes are now unlocked. <span class="time">${getCurrentTime()}</span>`;
+                    chatWindow.appendChild(systemMsg);
+                    autoScroll();
+                },
+                "prefill": {
+                    "name": "Chat User",
+                    "email": "user@vibezone.com",
+                    "contact": "9999999999"
+                },
+                "theme": {
+                    "color": "#ff007f"
+                }
+            };
+            
+            const rzp = new Razorpay(options);
+            rzp.open();
+        }
+    </script>
+</body>
+</html>
